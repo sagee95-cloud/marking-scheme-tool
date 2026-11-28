@@ -12,7 +12,9 @@
   R|text                                right-aligned bold marks line, e.g. R|(01 x 2 விடயங்கள் = 02 புள்ளிகள்)
   RN|text                               right-aligned normal note
   C|text                                centred bold line (e.g. C|பகுதி I)
-  B|text                                bullet point
+  A|text                                arrow (➢) point
+  B|text                                bullet (•) point
+  T|text                                paragraph aligned with the answer text (e.g. a quotation under bullets)
   BOXC|text                             small centred boxed word (e.g. BOXC|அல்லது)
   TABLE|h|50,50  then ROW|cell|cell ... ROWB|marks|marks ... ENDTABLE
                                         bordered table; 'h' = first row is a bold header, 'n' = no header row;

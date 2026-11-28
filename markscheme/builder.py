@@ -8,7 +8,8 @@ Content markup (one instruction per line, fields separated by '|'):
   L|qno|sub|item|text                   answer line, e.g. L|1.|(i) (அ)|1.|text
   R|text   /  RN|text                   right-aligned marks line (bold / normal)
   C|text                                centred bold line (e.g. பகுதி I)
-  B|text                                bullet point
+  A|text   /  B|text                    arrow (➢) / bullet (•) point under the current answer
+  T|text                                paragraph aligned with the answer-text column
   BOXC|text                             small centred boxed word (e.g. அல்லது)
   TABLE|h or n|50,50 … ROW|a|b … ROWB|a|b … ENDTABLE
                                         bordered table; 'h' = first row is a bold header;
@@ -204,6 +205,9 @@ def _add_field(par, instr, font, size):
 
 
 # ---------------------------------------------------------------- document builder
+ARROW, BULLET = "\uF0D8", "\u2022"
+
+
 class SchemeBuilder:
     # horizontal positions (inches from left margin)
     QN, ROMAN, LETTER, ITEM, TEXT = 0.0, 0.38, 0.82, 1.22, 1.55
@@ -338,11 +342,19 @@ class SchemeBuilder:
         p = self.doc.add_paragraph(); _pfmt(p, align=WD_ALIGN_PARAGRAPH.CENTER, before=2, after=4)
         add_text(p, text, self.lay, bold=True)
 
-    def bullet(self, text):
+    def bullet(self, text, arrow=False):
+        """Bullet under the current answer: '•' (B) or Wingdings arrow '➢' (A), aligned with item/text columns."""
+        compact = not self._q_has_sub
+        item_x = self.C_ITEM if compact else self.ITEM
+        text_x = self.C_TEXT if compact else self.TEXT
         p = self.doc.add_paragraph()
-        _pfmt(p, left=self.TEXT + 0.3, first=-0.25, after=1)
-        p.paragraph_format.tab_stops.add_tab_stop(Inches(self.TEXT + 0.3))
-        r = p.add_run("•\t"); _set_font(r, self.lay.latin_font, self.lay.body_size)
+        _pfmt(p, left=text_x, first=-(text_x - item_x), after=2)
+        p.paragraph_format.tab_stops.add_tab_stop(Inches(text_x))
+        if arrow:
+            r = p.add_run("\uF0D8"); _set_font(r, "Wingdings", self.lay.body_size)
+        else:
+            r = p.add_run("\u2022"); _set_font(r, self.lay.latin_font, self.lay.body_size)
+        p.add_run("\t")
         add_text(p, text, self.lay)
 
     def boxed_center(self, text):
@@ -399,7 +411,14 @@ class SchemeBuilder:
         if letter:
             tab_to(self.LETTER if (roman or not compact) else self.ROMAN); add_text(p, letter, lay, bold=True); pos += 0.01
         if item:
-            tab_to(item_x); add_text(p, item, lay); pos += 0.01
+            tab_to(item_x)
+            if item == ARROW:
+                r = p.add_run(ARROW); _set_font(r, "Wingdings", lay.body_size)
+            elif item == BULLET:
+                r = p.add_run(BULLET); _set_font(r, lay.latin_font, lay.body_size)
+            else:
+                add_text(p, item, lay)
+            pos += 0.01
             tab_to(text_x)
         else:
             tab_to(indent)
@@ -425,7 +444,7 @@ class SchemeBuilder:
                 txt = row[j] if j < len(row) else ""
                 p = t.rows[i].cells[j].paragraphs[0]
                 _pfmt(p, align=WD_ALIGN_PARAGRAPH.CENTER if hdr else None)
-                m = re.match(r"^(\d+\.)\s+(.*)$", txt)
+                m = re.match(r"^(\d+\.|\u2022)\s+(.*)$", txt)
                 if m and not hdr:
                     p.paragraph_format.left_indent = Inches(0.28)
                     p.paragraph_format.first_line_indent = Inches(-0.28)
@@ -513,6 +532,13 @@ class SchemeBuilder:
                 self.note(f[1])
             elif tag == "L":
                 g = (f[1:] + [""] * 4)[:4]
+                g = g[:3] + ["|".join(f[4:])] if len(f) > 5 else g
+                # a label with no text followed by a bullet: put the first bullet on the label's line
+                nxt = lines[i].split("|", 1) if i < len(lines) else [""]
+                if not g[2] and not g[3].strip() and (g[0] or g[1]) and nxt[0].strip().upper() in ("A", "B") and len(nxt) > 1:
+                    g[2] = ARROW if nxt[0].strip().upper() == "A" else BULLET
+                    g[3] = nxt[1]
+                    i += 1
                 self.line(*g)
             elif tag == "R":
                 self.right(f[1])
@@ -520,6 +546,13 @@ class SchemeBuilder:
                 self.right(f[1], bold=False)
             elif tag == "C":
                 self.center(f[1])
+            elif tag == "T":
+                compact = not self._q_has_sub
+                par = self.doc.add_paragraph()
+                _pfmt(par, left=self.C_TEXT if compact else self.TEXT, after=2)
+                add_text(par, f[1], self.lay)
+            elif tag == "A":
+                self.bullet(f[1], arrow=True)
             elif tag == "B":
                 self.bullet(f[1])
             elif tag == "BOXC":

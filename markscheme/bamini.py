@@ -20,8 +20,8 @@ U_FORM = {  # consonant + ு
     "ற": "W", "ன": "D",
 }
 UU_FORM = {  # consonant + ூ
-    "க": "$", "ச": "R+", "ட": "_", "ண": "Z}", "த": "J}", "ந": "E}", "ப": "g+",
-    "ம": "%", "ய": "A+", "ர": "&", "ல": "Y}", "வ": "T+", "ழ": "O+", "ள": "S}",
+    "க": "$", "ச": "R+", "ட": "^", "ண": "Z}", "த": "J}", "ந": "E}", "ப": "g+",
+    "ம": "%", "ய": "A+", "ர": "&", "ல": "Y}", "வ": "T+", "ழ": "*", "ள": "S}",
     "ற": "W}", "ன": "D}",
 }
 GRANTHA = set("ஜஷஸஹ")
@@ -37,8 +37,6 @@ def _cons_code(text, i):
     """Return (code, length) for a consonant cluster starting at i (handles க்ஷ, ஸ்ரீ)."""
     if text.startswith("ஸ்ரீ", i):
         return "=", 4
-    if text.startswith("க்ஷ", i):
-        return "{", 3
     return CONS[text[i]], 1
 
 

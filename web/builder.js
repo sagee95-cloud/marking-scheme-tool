@@ -4,6 +4,7 @@
   const TAMIL = /[஀-௿]/;
   const SAFE = new Set("0123456789 ().:?-,!".split(""));
   const IN = 1440; // twips per inch
+  const ARROW = "\uF0D8", BULLET = "\u2022";
 
   function buildDocument(D, markup, lay, opts) {
     opts = opts || {};
@@ -151,7 +152,13 @@
       if (qno) { kids.push(...runs(qno, { bold: true })); pos = 0.01; }
       if (roman) { tabTo(ROMAN); kids.push(...runs(roman, { bold: true })); pos += 0.01; }
       if (letter) { tabTo(roman || !compact ? LETTER : ROMAN); kids.push(...runs(letter, { bold: true })); pos += 0.01; }
-      if (item) { tabTo(itemX); kids.push(...runs(item)); pos += 0.01; tabTo(textX); } else tabTo(indent);
+      if (item) {
+        tabTo(itemX);
+        if (item === ARROW) kids.push(new D.SymbolRun({ char: "F0D8", symbolfont: "Wingdings", size: bodySz }));
+        else if (item === BULLET) kids.push(new TR({ text: BULLET, font: lay.latin_font, size: bodySz }));
+        else kids.push(...runs(item));
+        pos += 0.01; tabTo(textX);
+      } else tabTo(indent);
       if (text) kids.push(...runs(text));
       body.push(new P({
         children: kids,
@@ -171,7 +178,7 @@
         const hdr = kind === "h" && i === 0;
         return new D.TableRow({ cantSplit: true, tableHeader: hdr, children: ws.map((w, j) => {
           const t = (row[j] || "").trim();
-          const m = t.match(/^(\d+\.)\s+(.*)$/);
+          const m = t.match(/^(\d+\.|\u2022)\s+(.*)$/);
           let p;
           if (m && !hdr) {
             p = new P({ children: [...runs(m[1]), tab(), ...runs(m[2])], indent: { left: 403, hanging: 403 },
@@ -232,12 +239,27 @@
       if (tag === "TITLE") title(at(1), at(2), at(3));
       else if (tag === "MCQ") mcq(at(1).split(",").filter((a) => a.trim()));
       else if (tag === "NOTE") body.push(para(runs(at(1)), { spacing: { after: 40 } }));
-      else if (tag === "L") line(at(1), at(2), at(3), f.slice(4).join("|"));
+      else if (tag === "L") {
+        let item = at(3), text = f.slice(4).join("|");
+        const nx = i < lines.length ? lines[i].split("|") : [""];
+        const nt = nx[0].trim().toUpperCase();
+        if (!item && !text.trim() && (at(1) || at(2)) && (nt === "A" || nt === "B") && nx.length > 1) {
+          item = nt === "A" ? ARROW : BULLET; text = nx.slice(1).join("|"); i++;
+        }
+        line(at(1), at(2), item, text);
+      }
       else if (tag === "R" || tag === "RN") body.push(para(runs(at(1), { bold: tag === "R" }), { alignment: D.AlignmentType.RIGHT, spacing: { after: 60 } }));
       else if (tag === "C") body.push(para(runs(at(1), { bold: true }), { alignment: D.AlignmentType.CENTER, spacing: { before: 40, after: 80 } }));
-      else if (tag === "B") body.push(new P({ children: [new TR({ text: "•", font: lay.latin_font, size: bodySz }), tab(), ...runs(at(1))],
-        indent: { left: Math.round((TEXT + 0.3) * IN), hanging: 360 }, spacing: { after: 20 },
-        tabStops: [{ type: D.TabStopType.LEFT, position: Math.round((TEXT + 0.3) * IN) }] }));
+      else if (tag === "T") body.push(new P({ children: runs(at(1)), spacing: { after: 40 },
+        indent: { left: Math.round((qHasSub ? TEXT : C_TEXT) * IN) } }));
+      else if (tag === "B" || tag === "A") {
+        const compact = !qHasSub, ix = compact ? C_ITEM : ITEM, tx = compact ? C_TEXT : TEXT;
+        const sym = tag === "A" ? new D.SymbolRun({ char: "F0D8", symbolfont: "Wingdings", size: bodySz })
+          : new TR({ text: "\u2022", font: lay.latin_font, size: bodySz });
+        body.push(new P({ children: [sym, tab(), ...runs(at(1))],
+          indent: { left: Math.round(tx * IN), hanging: Math.round((tx - ix) * IN) }, spacing: { after: 40 },
+          tabStops: [{ type: D.TabStopType.LEFT, position: Math.round(tx * IN) }] }));
+      }
       else if (tag === "BOXC") {
         body.push(table([new D.TableRow({ children: [cell([new P({ children: runs(at(1), { bold: true }), alignment: D.AlignmentType.CENTER })])] })],
           [1.1], { alignment: D.AlignmentType.CENTER, borders: { top: LINE(8), bottom: LINE(8), left: LINE(8), right: LINE(8), insideHorizontal: NONE, insideVertical: NONE } }));
