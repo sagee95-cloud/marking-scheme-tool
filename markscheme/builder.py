@@ -75,7 +75,7 @@ def add_text(par, text, lay: Layout, bold=False, size=None, italic=False):
         if not part:
             continue
         b = bold
-        if part.startswith("**") and part.endswith("**"):
+        if re.fullmatch(r"\*\*[^*].*\*\*", part):
             part, b = part[2:-2], True
         # group characters by font class
         runs, cur, cls = [], "", None

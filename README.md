@@ -4,6 +4,14 @@ Turns photographed marking-scheme pages into a clean **Word (.docx)** file typed
 using the **same layout as a model-format PDF** (margins, header, footer, title box, MCQ grid,
 fonts, page numbering). No database: everything happens per run.
 
+## Use it online
+
+**https://sagee95-cloud.github.io/marking-scheme-tool/**
+
+The website runs entirely in your browser (GitHub Pages, no server, no database):
+reading the model PDF, converting to Bamini and building the Word file all happen on your computer.
+Only the page photos are sent – from your browser straight to Anthropic – when you click **Read pages**.
+
 ## How it works
 
 ```
@@ -21,7 +29,7 @@ fonts, page numbering). No database: everything happens per run.
 4. **Review/edit** the typed text (nothing is changed silently – the markup is plain text).
 5. Click **Build Word file** and download.
 
-## Run it
+## Run it locally (optional, Python version)
 
 ```bash
 pip install -r requirements.txt
@@ -41,7 +49,13 @@ python -m markscheme.cli --reference format.pdf --content typed.txt -o out.docx
 Reading photos needs an Anthropic API key (`ANTHROPIC_API_KEY`, or paste it in the app sidebar).
 Building from already-typed markup needs no key.
 
-## Deploy (free) from GitHub
+## Website files
+
+`index.html` + `web/` (bamini.js, builder.js, layout.js, charts.js, app.js) is the browser version served by
+GitHub Pages (Settings → Pages → Deploy from branch `main`, folder `/ (root)`).
+The Python package `markscheme/` and `app.py` (Streamlit) do the same job on a computer.
+
+## Deploy the Python/Streamlit version (optional)
 
 1. Push this repo to GitHub.
 2. Go to share.streamlit.io → **New app** → pick the repo, branch `main`, file `app.py` → Deploy.

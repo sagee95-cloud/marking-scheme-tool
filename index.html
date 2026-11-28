@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marking Scheme Re-typer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#dde1e6; --accent:#1f5fbf; --ok:#17733d; --err:#b42318; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121417; --card:#1b1e23; --ink:#e8eaed; --muted:#9aa3ad; --line:#2f343b; --accent:#6ea4ff; --ok:#5fd38d; --err:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter, "Noto Sans Tamil", system-ui, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 10px; display:flex; gap:10px; align-items:center; }
+  h2 .n { background:var(--accent); color:#fff; border-radius:50%; width:26px; height:26px; display:inline-grid; place-items:center; font-size:14px; flex:none; }
+  label { display:block; font-weight:600; font-size:13px; margin:10px 0 4px; }
+  input[type=text], input[type=password], input[type=number], textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
+  textarea { font-family:"Noto Sans Tamil", ui-monospace, monospace; font-size:14px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0 14px; }
+  button { font:inherit; font-weight:600; padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .status { margin-top:8px; font-size:14px; color:var(--muted); min-height:1em; }
+  .status.ok { color:var(--ok); } .status.err { color:var(--err); }
+  .hint { color:var(--muted); font-size:13px; margin:4px 0 0; }
+  #thumbs { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px; margin-top:12px; }
+  figure { margin:0; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#fff; }
+  figure img { width:100%; height:150px; object-fit:contain; display:block; }
+  figcaption { display:flex; justify-content:space-between; align-items:center; padding:4px 6px; font-size:12px; color:#333; background:#f0f2f5; }
+  figcaption button { padding:2px 8px; font-size:12px; }
+  details summary { cursor:pointer; color:var(--accent); font-weight:600; margin-top:10px; }
+  .check { display:flex; gap:6px; align-items:center; font-weight:400; }
+  footer { color:var(--muted); font-size:13px; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Marking Scheme Re-typer</h1>
+  <p class="sub">Model-format PDF + photos of the new marking scheme → Word (.docx) typed in Bamini, in the same layout.<br>
+  மாதிரி PDF + புதிய விடைத்தாள் புகைப்படங்கள் → அதே வடிவமைப்பில் Bamini எழுத்துருவில் Word கோப்பு.</p>
+
+  <section>
+    <h2><span class="n">1</span>Model format PDF · மாதிரி வடிவமைப்பு</h2>
+    <input type="file" id="refFile" accept="application/pdf">
+    <div id="refStatus" class="status"></div>
+    <div class="grid">
+      <div><label for="header_subject">Header subject (Tamil)</label><input type="text" id="header_subject"></div>
+      <div><label for="footer_subject">Footer subject line</label><input type="text" id="footer_subject"></div>
+      <div><label for="publisher">Publisher (footer)</label><input type="text" id="publisher"></div>
+      <div><label for="first_page_number">First page number</label><input type="number" id="first_page_number" min="1"></div>
+    </div>
+    <details>
+      <summary>More layout settings</summary>
+      <div class="grid">
+        <div><label for="header_exam">Header exam title (Tamil)</label><input type="text" id="header_exam"></div>
+        <div><label for="body_font">Tamil font name</label><input type="text" id="body_font"></div>
+        <div><label for="margin_left">Left margin (pt)</label><input type="number" id="margin_left" step="0.1"></div>
+        <div><label for="margin_right">Right margin (pt)</label><input type="number" id="margin_right" step="0.1"></div>
+        <div><label for="margin_top">Top margin (pt)</label><input type="number" id="margin_top" step="0.1"></div>
+        <div><label for="margin_bottom">Bottom margin (pt)</label><input type="number" id="margin_bottom" step="0.1"></div>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>New marking scheme · புதிய விடைத்தாள்</h2>
+    <input type="file" id="photoFiles" accept="application/pdf,image/*" multiple>
+    <p class="hint">PDF of photos, or JPG/PNG images. Pages are read in this order.</p>
+    <div id="photoStatus" class="status"></div>
+    <div id="thumbs"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Read the pages · பக்கங்களை வாசித்தல்</h2>
+    <label for="apikey">Anthropic API key</label>
+    <input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off">
+    <label class="check"><input type="checkbox" id="remember"> Remember the key in this browser</label>
+    <p class="hint">The key is sent only from your browser to Anthropic. It is never stored on GitHub.</p>
+    <label for="hint">Notes for the reader (optional)</label>
+    <input type="text" id="hint" placeholder="e.g. Paper I MCQ answers are on page 1">
+    <div class="row">
+      <button id="readBtn" type="button">Read pages and type the answers</button>
+      <button id="exampleBtn" type="button" class="secondary">Load example</button>
+    </div>
+    <div id="readStatus" class="status"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span>Check, then build · சரிபார்த்து Word கோப்பு உருவாக்குதல்</h2>
+    <textarea id="markup" rows="18" spellcheck="false" placeholder="The typed answers appear here. You can also paste or edit text."></textarea>
+    <div class="row">
+      <input type="text" id="fname" value="marking_scheme" style="max-width:260px" aria-label="File name">
+      <button id="buildBtn" type="button">Build Word file (.docx)</button>
+    </div>
+    <div id="buildStatus" class="status"></div>
+  </section>
+
+  <footer>Runs entirely in your browser · no database · <a href="https://github.com/sagee95-cloud/marking-scheme-tool">source on GitHub</a></footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js"></script>
+<script src="web/bamini.js"></script>
+<script src="web/builder.js"></script>
+<script src="web/layout.js"></script>
+<script src="web/charts.js"></script>
+<script src="web/app.js"></script>
+</body>
+</html>
