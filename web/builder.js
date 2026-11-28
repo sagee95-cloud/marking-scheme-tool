@@ -80,8 +80,9 @@
 
     // ---------- blocks
     const body = [];
-    const QN = 0, ROMAN = 0.38, LETTER = 0.82, ITEM = 1.22, TEXT = 1.55, C_ITEM = 0.45, C_TEXT = 0.8;
-    let qHasSub = false;
+    // columns measured from the model PDF: qno 0", (i) 0.32", item/bullet 0.63", text 0.88"
+    const QN = 0, ROMAN = 0.32, LETTER = 0.64, C_ITEM = 0.32, C_TEXT = 0.6;
+    let ITEM = 0.64, TEXT = 0.89, qHasSub = false, hasLetter = false;
 
     function cell(children, o) {
       return new D.TableCell(Object.assign({ children: children.length ? children : [para([])] }, o || {}));
@@ -135,7 +136,13 @@
 
     function line(qno, sub, item, text) {
       if (qno) qHasSub = !!sub;
-      if (sub) qHasSub = true;
+      if (sub) {
+        qHasSub = true;
+        const m0 = sub.match(/^\s*(\([ivxlIVXL]+\))?\s*(\(.+\))?\s*$/);
+        const r0 = m0 ? m0[1] : null, l0 = m0 ? m0[2] : sub;
+        if (r0) hasLetter = !!l0; else if (l0) hasLetter = true;
+      } else if (qno) hasLetter = false;
+      [ITEM, TEXT] = hasLetter ? [0.98, 1.25] : [0.64, 0.89];
       const compact = !qHasSub;
       const itemX = compact ? C_ITEM : ITEM, textX = compact ? C_TEXT : TEXT;
       let roman = "", letter = "";

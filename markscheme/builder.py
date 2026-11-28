@@ -210,8 +210,11 @@ ARROW, BULLET = "\uF0D8", "\u2022"
 
 class SchemeBuilder:
     # horizontal positions (inches from left margin)
-    QN, ROMAN, LETTER, ITEM, TEXT = 0.0, 0.38, 0.82, 1.22, 1.55
-    C_ITEM, C_TEXT = 0.45, 0.8          # compact (question has no sub-labels)
+    # columns measured from the model PDF: qno 0", (i) 0.32", item/bullet 0.63", text 0.88"
+    QN, ROMAN, LETTER = 0.0, 0.32, 0.64
+    ITEM, TEXT = 0.64, 0.89             # sub-question without (அ)/(ஆ)
+    L_ITEM, L_TEXT = 0.98, 1.25         # sub-question that has (அ)/(ஆ) labels
+    C_ITEM, C_TEXT = 0.32, 0.6          # compact (question has no sub-labels)
 
     def __init__(self, lay: Layout, base_dir="."):
         self.lay = lay
@@ -372,6 +375,15 @@ class SchemeBuilder:
             self._q_has_sub = bool(sub)
         if sub:
             self._q_has_sub = True
+            m0 = re.match(r"\s*(\([ivxlIVXL]+\))?\s*(\(.+\))?\s*$", sub)
+            r0, l0 = (m0.group(1), m0.group(2)) if m0 else (None, sub)
+            if r0:
+                self._has_letter = bool(l0)
+            elif l0:
+                self._has_letter = True
+        elif qno:
+            self._has_letter = False
+        self.ITEM, self.TEXT = (self.L_ITEM, self.L_TEXT) if getattr(self, "_has_letter", False) else (SchemeBuilder.ITEM, SchemeBuilder.TEXT)
         compact = not self._q_has_sub
         item_x = self.C_ITEM if compact else self.ITEM
         text_x = self.C_TEXT if compact else self.TEXT
